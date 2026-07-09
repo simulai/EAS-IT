@@ -15,22 +15,25 @@ namespace EASIT
 EAS-IT 原版只约束了外部建模（Intelligence）：
   I(E; R_S) ≤ C_S, E[d(E, Ê)] ≤ ε
 
-但任何嵌入环境的 agent 还必须表征自身的认知边界：
-  R_S 必须编码 "哪些输入在压缩能力内，哪些不在"
+但任何嵌入环境的 agent 还必须估计自身的压缩失真：
+  R_S 必须编码 "我对每个输入的压缩质量 D(X_t) 是多少"
 
 这不是关于"意识"的哲学断言，而是一个功能性需求：
-  agent 必须知道自己的能力边界，才能调节自身行为。
+  agent 必须估计自己的压缩质量，才能调节自身行为。
 
 这创建了边界感知的需求：
-  S_t → 𝟙[D(X_t) ≤ δ] → (边界指示信号需要条件互信息) → C_self > 0
+  S_t → D(X_t) → (压缩失真需要条件互信息) → C_self > 0
 
 ## 数学含义
 
 边界感知将总容量 C_S 分为两部分：
   C_S = C_ext + C_self
 
-其中 C_self > 0 是表征 "什么能压缩、什么不能" 所需的最小容量：
-  C_self = I(S_t; 𝟙[D(X_t) ≤ δ] | E_t) > 0
+其中 C_self > 0 是估计自身压缩失真所需的最小容量：
+  C_self = I(S_t; D(X_t) | E_t) > 0
+
+注意：D(X_t) 是连续量，不像二值指示函数受限于 ln 2 nats。
+H(D(X_t) | E_t) 随输入空间复杂度增长，确保 C_self/C_S 不会在高容量极限下消失。
 
 关键结果：C_self > 0 导致外部建模能力的**不可消除降级**。
 
@@ -137,24 +140,27 @@ axiom effective_complexity_degradation
     requires non-zero self-referential capacity.
 
     Information-theoretic form:
-      C_self = I(S_t; 𝟙[D(X_t) ≤ δ] | E_t) > 0
+      C_self = I(S_t; D(X_t) | E_t) > 0
 
     where:
     - D(X_t) is the agent's compression distortion on input X_t
-    - 𝟙[·] is the boundary indicator — "can I compress this?"
     - S_t is the agent's internal state
     - E_t is the environment observation
 
+    Unlike a binary boundary indicator (bounded by ln 2 nats),
+    D(X_t) is a continuous quantity. H(D(X_t) | E_t) can be
+    arbitrarily large for non-trivial environments, ensuring
+    C_self scales with input complexity.
+
     This is NOT a claim about impossibility of perfect self-knowledge.
-    It is the uncontroversial observation that representing "what I
-    can and cannot do" requires information processing capacity,
-    and this capacity must come from somewhere (C_self > 0).
+    It is the observation that estimating one's own compression quality
+    requires information processing capacity, and this capacity must
+    come from somewhere (C_self > 0).
 
     Connection to compression gap:
-    The boundary indicator is a function of the agent's own state S_t.
-    Under A2, predicting how observers respond to the agent's behavior
-    requires knowing whether the agent will succeed or fail — which
-    requires the boundary indicator. Therefore C_self > 0. -/
+    The compression distortion D(X_t) depends on the agent's own
+    state S_t. Under A2, predicting how observers respond to the
+    agent's behavior requires estimating D(X_t). Therefore C_self > 0. -/
 axiom self_referential_incompleteness
   (sys : ValidSelfReferentialSystem) :
   Real.lt (0 : Real) sys.self_model_error
